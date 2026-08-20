@@ -1,0 +1,307 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>novawallet - Smart Budget & Expense Tracker</title>
+    <!-- Chart.js for clean financial breakdown chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Header -->
+        <header class="navbar">
+            <div class="brand-section">
+                <div class="brand-logo">NW</div>
+                <div class="brand-text">
+                    <h1>novawallet</h1>
+                    <span>Smart Budget & Expense Tracker</span>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <!-- Live Financial Health Status Badge (PRD 3.D) -->
+                <div id="statusBadge" class="status-badge status-ok">
+                    <span class="status-dot"></span>
+                    <span id="statusText">Status: OK</span>
+                </div>
+
+                <button class="btn btn-secondary" id="btnEditBudget">
+                    Set Budget
+                </button>
+                
+                <button class="btn btn-secondary" id="btnLoadSample">
+                    Sample Data
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Budget Alert Box (PRD 3.C) -->
+        <div id="alertBannerContainer" class="hidden">
+            <div id="alertBanner" class="alert-box alert-warning-theme">
+                <div class="alert-msg-content">
+                    <strong id="alertTitle">Notice:</strong>
+                    <span id="alertMessage">Heads-up: You reached 80% of your budget.</span>
+                </div>
+                <button class="alert-close-btn" id="alertDismiss" title="Dismiss">&times;</button>
+            </div>
+        </div>
+
+        <!-- Top Metrics Row (3-Card Grid per PRD & UI Prompt) -->
+        <section class="metrics-row">
+            <!-- 1. Monthly Budget Card -->
+            <div class="metric-box">
+                <div class="metric-header-row">
+                    <span class="metric-label">Monthly Budget</span>
+                    <button class="btn btn-secondary btn-sm" id="btnQuickEditBudget">Edit</button>
+                </div>
+                <div class="metric-value-text" id="valBudget">$0.00</div>
+                <div class="metric-sub-bar">
+                    <span>Target Spending Limit</span>
+                </div>
+            </div>
+
+            <!-- 2. Total Spent Card -->
+            <div class="metric-box">
+                <div class="metric-header-row">
+                    <span class="metric-label">Total Spent</span>
+                    <span id="spendPercent" style="font-weight: 600; font-size: 12px;">0%</span>
+                </div>
+                <div class="metric-value-text" id="valSpent">$0.00</div>
+                <div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="spendProgressFill" style="width: 0%;"></div>
+                    </div>
+                    <div class="metric-sub-bar">
+                        <span>Dynamic spending total</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Remaining Balance Card -->
+            <div class="metric-box">
+                <div class="metric-header-row">
+                    <span class="metric-label">Remaining Balance</span>
+                    <span id="badgeHealth" class="status-badge status-ok" style="padding: 2px 8px; font-size: 11px;">OK</span>
+                </div>
+                <div class="metric-value-text" id="valRemaining">$0.00</div>
+                <div class="metric-sub-bar">
+                    <span id="remainingSubtext">Within monthly allocation</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area: Split-Column Layout -->
+        <div class="dashboard-grid">
+            <!-- Left Column: Add Expense Form Module (PRD 3.B) -->
+            <section class="card">
+                <div class="card-title-bar">
+                    <h2>Add Expense</h2>
+                    <span style="font-size: 12px; color: var(--text-muted);">Record Transaction</span>
+                </div>
+
+                <form id="addExpenseForm" class="form-layout" novalidate>
+                    <!-- Amount Field -->
+                    <div class="form-field">
+                        <label for="expAmount">Amount ($) <span style="color: var(--status-danger);">*</span></label>
+                        <input 
+                            type="number" 
+                            id="expAmount" 
+                            name="amount" 
+                            step="0.01" 
+                            min="0.01" 
+                            placeholder="0.00" 
+                            class="form-control" 
+                            required
+                        >
+                        <span class="field-help">Must be greater than 0</span>
+                    </div>
+
+                    <!-- Category Dropdown -->
+                    <div class="form-field">
+                        <label for="expCategory">Category <span style="color: var(--status-danger);">*</span></label>
+                        <select id="expCategory" name="category" class="form-control" required>
+                            <option value="Food">Food</option>
+                            <option value="Transport">Transport</option>
+                            <option value="Entertainment">Entertainment</option>
+                            <option value="Bills">Bills</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Field -->
+                    <div class="form-field">
+                        <label for="expDate">Date <span style="color: var(--status-danger);">*</span></label>
+                        <input 
+                            type="date" 
+                            id="expDate" 
+                            name="date" 
+                            class="form-control" 
+                            required
+                        >
+                    </div>
+
+                    <!-- Note / Description Field -->
+                    <div class="form-field">
+                        <label for="expNote">Note / Description <span style="font-weight: 400; color: var(--text-muted);">(Optional)</span></label>
+                        <input 
+                            type="text" 
+                            id="expNote" 
+                            name="note" 
+                            placeholder="e.g. Grocery store, train ticket..." 
+                            maxlength="100" 
+                            class="form-control"
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full" style="margin-top: 6px;">
+                        Add Expense
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Column: Category Breakdown & Analytics (PRD 3.D) -->
+            <section class="card">
+                <div class="card-title-bar">
+                    <h2>Category Breakdown</h2>
+                    <span id="chartCenterTotal" style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">$0.00 Total</span>
+                </div>
+
+                <div class="analytics-body">
+                    <div class="chart-wrapper">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+
+                    <div class="category-list" id="categoryBarsList">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Transaction History & Data Persistence Section (PRD 3.E) -->
+        <section class="card history-section">
+            <div class="card-title-bar">
+                <div>
+                    <h2>Transaction History</h2>
+                    <span style="font-size: 12px; color: var(--text-muted);"><span id="historyCount">0</span> records logged</span>
+                </div>
+
+                <!-- CSV Actions Bar -->
+                <div class="csv-button-bar">
+                    <a href="/api/export-csv" class="btn btn-secondary btn-sm" id="btnSaveCsv" title="Export to expenses.csv">
+                        Save to CSV
+                    </a>
+
+                    <label class="btn btn-secondary btn-sm btn-file-upload" title="Upload CSV file">
+                        Load from CSV
+                        <input type="file" id="csvFileInput" accept=".csv">
+                    </label>
+
+                    <button class="btn btn-danger-outline btn-sm" id="btnClearData" title="Clear all transactions">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Search & Filter Controls -->
+            <div class="toolbar-row">
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="tableSearch" 
+                        placeholder="Filter transactions by note, category, or amount..." 
+                        class="form-control"
+                    >
+                </div>
+
+                <div class="filter-group">
+                    <label for="filterCategory">Category:</label>
+                    <select id="filterCategory" class="form-control" style="width: auto;">
+                        <option value="All">All</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="sortBy">Sort:</label>
+                    <select id="sortBy" class="form-control" style="width: auto;">
+                        <option value="date_desc">Newest First</option>
+                        <option value="date_asc">Oldest First</option>
+                        <option value="amount_desc">Highest Amount</option>
+                        <option value="amount_asc">Lowest Amount</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="table-container">
+                <table class="history-table" id="expensesTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 110px;">Date</th>
+                            <th style="width: 130px;">Category</th>
+                            <th>Description / Note</th>
+                            <th class="text-right" style="width: 120px;">Amount</th>
+                            <th class="text-center" style="width: 80px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expensesTableBody">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+
+                <div id="tableEmptyState" class="empty-placeholder hidden">
+                    No transactions found. Add an expense or click "Sample Data" to load demo records.
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer-text">
+            novawallet &bull; Smart Budget & Expense Tracker &bull; Persistence via <code>expenses.csv</code>
+        </footer>
+    </div>
+
+    <!-- Monthly Budget Setup / Settings Modal -->
+    <div id="budgetModal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="modal-head">
+                <h3>Set Monthly Budget</h3>
+                <button class="alert-close-btn" id="btnModalClose">&times;</button>
+            </div>
+
+            <form id="budgetForm">
+                <div class="form-field">
+                    <label for="inputMonthlyBudget">Monthly Target ($)</label>
+                    <input 
+                        type="number" 
+                        id="inputMonthlyBudget" 
+                        step="10" 
+                        min="0" 
+                        placeholder="2000.00" 
+                        class="form-control" 
+                        required
+                    >
+                    <span class="field-help">Alerts trigger at 80% and 100% of this budget.</span>
+                </div>
+
+                <div class="modal-foot">
+                    <button type="button" class="btn btn-secondary" id="btnModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Target</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Message Container -->
+    <div id="toastContainer"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

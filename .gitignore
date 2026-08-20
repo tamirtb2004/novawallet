@@ -1,0 +1,5 @@
+﻿.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+temp_uploaded_expenses.csv
